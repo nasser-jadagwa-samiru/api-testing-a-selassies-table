@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": [
+    "id", "status", "reservationId", "tableId", "date", "time", "endsAt", "partySize",
+    "guestName", "phone"
+  ],
+  "properties": {
+    "id": { "type": "integer" },
+    "status": { "type": "string" },
+    "reservationId": { "type": "integer" },
+    "tableId": { "type": "integer" },
+    "date": { "type": "string" },
+    "time": { "type": "string" },
+    "endsAt": { "type": "string" },
+    "partySize": { "type": "integer" },
+    "guestName": { "type": "string" },
+    "phone": { "type": "string" }
+  }
+}

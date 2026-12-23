@@ -15,4 +15,9 @@ public final class RetryKeys {
     public static String newKey() {
         return UUID.randomUUID().toString();
     }
+
+    public static String newKeyOfLength(int length) {
+        String key = newKey();
+        return key + "-".repeat(length - key.length());
+    }
 }

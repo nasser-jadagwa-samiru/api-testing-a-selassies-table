@@ -1,0 +1,4 @@
+[
+  { "scenario": "one minute too early: 11:59", "field": "time", "value": "11:59" },
+  { "scenario": "one minute too late: 20:01", "field": "time", "value": "20:01" }
+]

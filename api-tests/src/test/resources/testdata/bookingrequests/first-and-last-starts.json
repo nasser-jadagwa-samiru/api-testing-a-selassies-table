@@ -1,0 +1,4 @@
+[
+  { "scenario": "at the first start time: 12:00", "field": "time", "value": "12:00" },
+  { "scenario": "at the last start time: 20:00", "field": "time", "value": "20:00" }
+]

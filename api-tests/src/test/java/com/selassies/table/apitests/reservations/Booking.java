@@ -59,7 +59,7 @@ public record Booking(int daysFromToday, String time, int partySize, String gues
     }
 
     // The API is sent 13:00 and answers 13:00:00.
-    private String timeWithSeconds() {
+    public String timeWithSeconds() {
         return LocalTime.parse(time).format(DateTimeFormatter.ISO_LOCAL_TIME);
     }
 }
