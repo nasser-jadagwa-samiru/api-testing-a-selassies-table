@@ -241,7 +241,7 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 Found while preparing this plan, and reported in the test note rather than hidden by a test:
 
 - `partySize` and `seats` are not marked as required, but leaving either out gives 400. T-04, R-06 and B-13 expect the 400.
-- The contract says `partySize` is a whole number, but the API accepts `2.7` and stores 2. This is a defect. It has no test, because one that expects a refusal would keep the pipeline red until the API is fixed, and one that expects 2 would approve the defect.
+- The contract says `partySize` and `seats` are whole numbers, but the API accepts `2.7` and stores 2. It also accepts a number sent as text, such as `"2"`. This is a defect. It has no test, because one that expects a refusal would keep the pipeline red until the API is fixed, and one that expects 2 would approve the defect.
 - The contract does not say that `before` is `null` on the first history event. R-26 expects the `null`.
 
 ## 9. Pass criteria
@@ -259,5 +259,5 @@ Found while preparing this plan, and reported in the test note rather than hidde
 - A Dockerfile that runs the suite
 - A GitHub Actions workflow that publishes the results even when tests fail
 - An Allure report on every run, with a sample in the repository
-- A test note: what is and is not covered, and the defects found
-- A rationale: why these scenarios and checks, and how the suite takes on the waitlist
+- A test note, [TEST-NOTE.md](TEST-NOTE.md): what is and is not covered, and the defects found
+- A rationale, [RATIONALE.md](RATIONALE.md): why these scenarios and checks, and how the suite takes on the waitlist
