@@ -50,6 +50,11 @@ jobs:
           -v "$PWD/results/surefire-reports:/suite/target/surefire-reports"
           selassies-api-tests
 
+      # The container writes its results as root, and some of them only root can read.
+      - name: Make the results readable
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" results
+
       # Also runs when a test has failed, because that is when the results matter most.
       - name: Publish the results
         if: always()
