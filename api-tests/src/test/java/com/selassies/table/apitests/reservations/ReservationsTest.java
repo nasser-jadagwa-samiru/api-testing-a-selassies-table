@@ -5,16 +5,15 @@ import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVAT
 import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATIONS;
 import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATION_SCHEMA;
 import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithoutCode;
 import static com.selassies.table.apitests.support.ApiSpecs.invalidField;
 import static com.selassies.table.apitests.support.ApiSpecs.unreadableRequest;
-import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
 import static com.selassies.table.apitests.support.Location.follow;
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.withArgs;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 import static org.apache.http.HttpStatus.SC_NO_CONTENT;
 import static org.apache.http.HttpStatus.SC_OK;
@@ -25,7 +24,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -91,10 +89,7 @@ class ReservationsTest {
         Response created = reservations.post(booking.requestFor(tableId));
 
         created.then()
-                .statusCode(SC_CREATED)
-                .contentType(ContentType.JSON)
-                .header(LOCATION_HEADER, notNullValue())
-                .body(matchesJsonSchemaInClasspath(RESERVATION_SCHEMA))
+                .spec(created(RESERVATION_SCHEMA))
                 .body("$", booking.shownOn(tableId));
 
         int id = created.path("id");
@@ -228,7 +223,7 @@ class ReservationsTest {
         int tableId = tables.add(table);
 
         reservations.post(atLimit.applyTo(booking.requestFor(tableId))).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .body(atLimit.field(), equalTo(atLimit.value()));
     }
 
@@ -240,7 +235,7 @@ class ReservationsTest {
         Booking fullTable = booking.withPartySize(table.seats());
 
         reservations.post(fullTable.requestFor(tableId)).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .body("$", fullTable.shownOn(tableId));
     }
 
@@ -383,7 +378,7 @@ class ReservationsTest {
         Booking past = Booking.read("past-booking.json");
 
         reservations.post(past.requestFor(tableId)).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .body("$", past.shownOn(tableId));
     }
 
@@ -412,6 +407,36 @@ class ReservationsTest {
                 .body("[1].after", changedBooking.shownOn(newTableId))
                 .body("[2].before", changedBooking.shownOn(newTableId))
                 .body("[2].after", changedBooking.shownOn(newTableId));
+    }
+
+    @Test
+    @DisplayName("R-28: A cancelled reservation cannot be changed")
+    @Description("Cancels a reservation, then tries to change it. It must be reported as not "
+            + "found, and the change must not bring the reservation back.")
+    void refusesChangeAfterCancel() {
+        int tableId = tables.add(table);
+        int id = reservations.add(tableId, booking);
+        reservations.cancel(id);
+
+        reservations.put(id, changedBooking.requestFor(tableId)).then()
+                .spec(errorWithoutCode(SC_NOT_FOUND));
+
+        assertEquals(List.of(), reservations.idsForTable(tableId), "The table must stay free");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unreadableBodies")
+    @DisplayName("R-29: A change to a reservation is refused when it contains")
+    @Description("A change that makes no sense gets a clear refusal, and the reservation must "
+            + "stay as it was.")
+    void refusesUnreadableChange(UnreadableBody unreadable) {
+        int id = reservations.add(tables.add(table), booking);
+        Map<String, Object> before = reservations.fetch(id);
+
+        reservations.put(id, unreadable.body()).then()
+                .spec(unreadableRequest());
+
+        assertEquals(before, reservations.fetch(id), "The reservation must stay as it was");
     }
 
     private Response send(Method method, Object id) {

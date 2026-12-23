@@ -1,9 +1,9 @@
 package com.selassies.table.apitests.reservations;
 
 import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.RetryKeys.KEY_HEADER;
 import static io.restassured.RestAssured.given;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NO_CONTENT;
 import static org.apache.http.HttpStatus.SC_OK;
 
@@ -22,7 +22,7 @@ public final class ReservationsApi {
     // These set up a test or look at what is stored. A failure stops the test at once.
 
     public int add(int tableId, Booking booking) {
-        return post(booking.requestFor(tableId)).then().statusCode(SC_CREATED)
+        return post(booking.requestFor(tableId)).then().spec(created(RESERVATION_SCHEMA))
                 .extract().path("id");
     }
 

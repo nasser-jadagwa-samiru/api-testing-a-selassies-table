@@ -1,8 +1,8 @@
 package com.selassies.table.apitests.tables;
 
 import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static io.restassured.RestAssured.given;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 
 import io.restassured.http.ContentType;
@@ -14,11 +14,12 @@ public final class TablesApi {
 
     public static final String TABLES = "/api/tables";
     public static final String TABLE = TABLES + "/{id}";
+    public static final String TABLE_SCHEMA = "schemas/table.json";
 
     // These set up a test or look at what is stored. A failure stops the test at once.
 
     public int add(Table table) {
-        return post(table).then().statusCode(SC_CREATED)
+        return post(table).then().spec(created(TABLE_SCHEMA))
                 .extract().path("id");
     }
 

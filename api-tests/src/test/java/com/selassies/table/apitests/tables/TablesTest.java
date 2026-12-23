@@ -1,25 +1,24 @@
 package com.selassies.table.apitests.tables;
 
 import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithoutCode;
 import static com.selassies.table.apitests.support.ApiSpecs.invalidField;
 import static com.selassies.table.apitests.support.ApiSpecs.unreadableRequest;
-import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
 import static com.selassies.table.apitests.support.Location.follow;
 import static com.selassies.table.apitests.tables.TablesApi.TABLE;
 import static com.selassies.table.apitests.tables.TablesApi.TABLES;
+import static com.selassies.table.apitests.tables.TablesApi.TABLE_SCHEMA;
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.withArgs;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.apache.http.HttpStatus.SC_CONFLICT;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 import static org.apache.http.HttpStatus.SC_NO_CONTENT;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.selassies.table.apitests.reservations.Booking;
@@ -44,8 +43,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 @DisplayName("Tables")
 class TablesTest {
-
-    private static final String TABLE_SCHEMA = "schemas/table.json";
 
     private final TablesApi tables = new TablesApi();
     private final ReservationsApi reservations = new ReservationsApi();
@@ -95,10 +92,7 @@ class TablesTest {
         Response created = tables.post(validTable);
 
         created.then()
-                .statusCode(SC_CREATED)
-                .contentType(ContentType.JSON)
-                .header(LOCATION_HEADER, notNullValue())
-                .body(matchesJsonSchemaInClasspath(TABLE_SCHEMA))
+                .spec(created(TABLE_SCHEMA))
                 .spec(detailsOf(validTable));
 
         int id = created.path("id");
@@ -115,7 +109,7 @@ class TablesTest {
             + "and must not be changed.")
     void addsTableAtLimit(TableAtLimit atLimit) {
         tables.post(atLimit.table()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(TABLE_SCHEMA))
                 .spec(detailsOf(atLimit.table()));
     }
 
@@ -284,6 +278,33 @@ class TablesTest {
         int id = tables.add(validTable);
         int bookingId = reservations.add(id, booking);
         reservations.cancel(bookingId);
+
+        tables.delete(id).then().statusCode(SC_NO_CONTENT);
+
+        tables.get(id).then().statusCode(SC_NOT_FOUND);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unreadableBodies")
+    @DisplayName("T-16: A change to a table is refused when it contains")
+    @Description("A change that makes no sense gets a clear refusal, and the table must stay as "
+            + "it was.")
+    void refusesUnreadableChange(UnreadableBody unreadable) {
+        int id = tables.add(validTable);
+        Map<String, Object> before = tables.fetch(id);
+
+        tables.put(id, unreadable.body()).then()
+                .spec(unreadableRequest());
+
+        assertEquals(before, tables.fetch(id), "The table must stay as it was");
+    }
+
+    @Test
+    @DisplayName("T-17: A table can be removed once its only booking is in the past")
+    @Description("The party has been and gone, so the booking must not hold on to the table.")
+    void removesTableAfterBookingHasPassed() {
+        int id = tables.add(validTable);
+        reservations.add(id, Booking.read("past-booking.json"));
 
         tables.delete(id).then().statusCode(SC_NO_CONTENT);
 

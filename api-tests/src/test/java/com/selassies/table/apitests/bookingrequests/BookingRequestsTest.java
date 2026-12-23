@@ -3,22 +3,20 @@ package com.selassies.table.apitests.bookingrequests;
 import static com.selassies.table.apitests.bookingrequests.BookingRequestsApi.BOOKING_REQUEST;
 import static com.selassies.table.apitests.bookingrequests.BookingRequestsApi.BOOKING_SCHEMA;
 import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithoutCode;
 import static com.selassies.table.apitests.support.ApiSpecs.invalidField;
 import static com.selassies.table.apitests.support.ApiSpecs.unreadableRequest;
-import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
 import static com.selassies.table.apitests.support.Location.follow;
 import static com.selassies.table.apitests.support.RetryKeys.newKey;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.apache.http.HttpStatus.SC_UNPROCESSABLE_ENTITY;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -82,10 +80,7 @@ class BookingRequestsTest {
         Response created = bookingRequests.post(booking.requestFor(tableId), newKey());
 
         created.then()
-                .statusCode(SC_CREATED)
-                .contentType(ContentType.JSON)
-                .header(LOCATION_HEADER, notNullValue())
-                .body(matchesJsonSchemaInClasspath(BOOKING_SCHEMA))
+                .spec(created(BOOKING_SCHEMA))
                 .body("status", equalTo("CONFIRMED"))
                 .body("endsAt", equalTo(
                         booking.startingLater(rules.sittingMinutes()).timeWithSeconds()))
@@ -143,7 +138,7 @@ class BookingRequestsTest {
         int tableId = tables.add(table);
 
         bookingRequests.post(start.applyTo(booking.requestFor(tableId)), newKey()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(BOOKING_SCHEMA))
                 .body("time", startsWith(start.value().toString()));
     }
 
@@ -182,7 +177,7 @@ class BookingRequestsTest {
         int tableId = tables.add(table);
 
         bookingRequests.post(atLimit.applyTo(booking.requestFor(tableId)), newKey()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(BOOKING_SCHEMA))
                 .body(atLimit.field(), equalTo(atLimit.value()));
     }
 
@@ -194,7 +189,7 @@ class BookingRequestsTest {
         Booking fullTable = booking.withPartySize(table.seats());
 
         bookingRequests.post(fullTable.requestFor(tableId), newKey()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(BOOKING_SCHEMA))
                 .body("$", fullTable.shownOn(tableId));
     }
 

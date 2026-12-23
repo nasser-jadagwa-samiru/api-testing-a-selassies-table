@@ -1,9 +1,9 @@
 package com.selassies.table.apitests.bookingrequests;
 
 import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.RetryKeys.KEY_HEADER;
 import static io.restassured.RestAssured.given;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 
 import io.restassured.http.ContentType;
@@ -20,7 +20,7 @@ public final class BookingRequestsApi {
 
     public Response add(Map<String, Object> request, String key) {
         Response created = post(request, key);
-        created.then().statusCode(SC_CREATED);
+        created.then().spec(created(BOOKING_SCHEMA));
         return created;
     }
 

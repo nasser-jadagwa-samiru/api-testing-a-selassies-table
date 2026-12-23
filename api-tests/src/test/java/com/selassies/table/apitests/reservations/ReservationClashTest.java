@@ -1,8 +1,9 @@
 package com.selassies.table.apitests.reservations;
 
+import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATION_SCHEMA;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.ApiSpecs.tableTaken;
 import static com.selassies.table.apitests.support.RetryKeys.newKey;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
@@ -45,14 +46,17 @@ class ReservationClashTest {
             + "only one for the table.")
     void refusesTakenTable() {
         int tableId = tables.add(table);
+        // A second table that is free at that time, so there is one to suggest.
+        tables.add(table);
         int firstId = reservations.post(booking.requestFor(tableId), newKey()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .extract().path("id");
         Map<String, Object> firstBefore = reservations.fetch(firstId);
 
         reservations.post(otherDiner.requestFor(tableId), newKey()).then()
                 .spec(tableTaken())
                 .body("alternatives.sameTable", not(empty()))
+                .body("alternatives.sameTime", not(empty()))
                 .body("alternatives.sameTime.tableId", not(hasItem(tableId)));
 
         assertEquals(firstBefore, reservations.fetch(firstId),
@@ -87,7 +91,7 @@ class ReservationClashTest {
         Booking backToBack = otherDiner.startingLater(other.minutesLater());
 
         reservations.post(backToBack.requestFor(tableId), newKey()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .body("$", backToBack.shownOn(tableId));
     }
 
@@ -115,7 +119,7 @@ class ReservationClashTest {
         reservations.cancel(reservations.add(tableId, booking));
 
         reservations.post(otherDiner.requestFor(tableId), newKey()).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .body("$", otherDiner.shownOn(tableId));
     }
 

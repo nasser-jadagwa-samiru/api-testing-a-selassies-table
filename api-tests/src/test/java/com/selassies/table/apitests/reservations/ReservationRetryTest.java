@@ -1,6 +1,7 @@
 package com.selassies.table.apitests.reservations;
 
 import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATION_SCHEMA;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.ApiSpecs.tableTaken;
 import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
@@ -8,7 +9,6 @@ import static com.selassies.table.apitests.support.RetryKeys.REPLAYED_HEADER;
 import static com.selassies.table.apitests.support.RetryKeys.newKey;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_GONE;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.apache.http.HttpStatus.SC_UNPROCESSABLE_ENTITY;
@@ -51,7 +51,7 @@ class ReservationRetryTest {
         int tableId = tables.add(table);
         String key = newKey();
         Response first = reservations.post(booking.requestFor(tableId), key);
-        first.then().statusCode(SC_CREATED);
+        first.then().spec(created(RESERVATION_SCHEMA));
         int id = first.path("id");
 
         reservations.post(booking.requestFor(tableId), key).then()
@@ -130,7 +130,7 @@ class ReservationRetryTest {
 
     private int addSuccessfully(int tableId, String key) {
         return reservations.post(booking.requestFor(tableId), key).then()
-                .statusCode(SC_CREATED)
+                .spec(created(RESERVATION_SCHEMA))
                 .extract().path("id");
     }
 }

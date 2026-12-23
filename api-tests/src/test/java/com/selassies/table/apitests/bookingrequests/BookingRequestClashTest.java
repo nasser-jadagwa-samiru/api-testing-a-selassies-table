@@ -36,6 +36,8 @@ class BookingRequestClashTest {
             + "one for the table.")
     void refusesTakenTable() {
         int tableId = tables.add(table);
+        // A second table that is free at that time, so there is one to suggest.
+        tables.add(table);
         Response first = bookingRequests.add(booking.requestFor(tableId), newKey());
         int firstId = first.path("id");
         int firstReservationId = first.path("reservationId");
@@ -44,6 +46,7 @@ class BookingRequestClashTest {
         bookingRequests.post(otherDiner.requestFor(tableId), newKey()).then()
                 .spec(tableTaken())
                 .body("alternatives.sameTable", not(empty()))
+                .body("alternatives.sameTime", not(empty()))
                 .body("alternatives.sameTime.tableId", not(hasItem(tableId)));
 
         assertEquals(firstBefore, bookingRequests.fetch(firstId),

@@ -1,6 +1,7 @@
 package com.selassies.table.apitests.bookingrequests;
 
 import static com.selassies.table.apitests.bookingrequests.BookingRequestsApi.BOOKING_SCHEMA;
+import static com.selassies.table.apitests.support.ApiSpecs.created;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
 import static com.selassies.table.apitests.support.RetryKeys.REPLAYED_HEADER;
@@ -8,7 +9,6 @@ import static com.selassies.table.apitests.support.RetryKeys.newKey;
 import static com.selassies.table.apitests.support.RetryKeys.newKeyOfLength;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
-import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.apache.http.HttpStatus.SC_UNPROCESSABLE_ENTITY;
 import static org.hamcrest.Matchers.equalTo;
@@ -106,7 +106,7 @@ class BookingRequestRetryTest {
         String longestKey = newKeyOfLength(rules.longestKey());
 
         bookingRequests.post(booking.requestFor(tableId), longestKey).then()
-                .statusCode(SC_CREATED)
+                .spec(created(BOOKING_SCHEMA))
                 .body("$", booking.shownOn(tableId));
     }
 
