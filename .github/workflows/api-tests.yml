@@ -9,6 +9,8 @@ jobs:
   api-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      web-page: ${{ steps.web-page.outcome }}
 
     steps:
       - name: Check out the code
@@ -71,6 +73,7 @@ jobs:
           node-version: 26.15.1
 
       - name: Build the Allure report
+        id: report
         if: always()
         working-directory: api-tests
         run: |
@@ -85,3 +88,37 @@ jobs:
           path: report/allure-report.html
           archive: false
           if-no-files-found: error
+
+      # Only main has a public page, so a trial on a branch never replaces what the owner sees.
+      # With no report, for example when the API did not start, the page is left as it was.
+      - name: Prepare the report's web page
+        id: site
+        if: always() && steps.report.outcome == 'success' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir site
+          cp report/allure-report.html site/index.html
+
+      - name: Hand the web page over for publishing
+        id: web-page
+        if: always() && steps.site.outcome == 'success'
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: site
+
+  # Runs after a failed test too, so the owner sees bad news as well as good.
+  publish-web-page:
+    needs: api-tests
+    if: always() && needs.api-tests.outputs.web-page == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+
+    steps:
+      - name: Publish the report's web page
+        id: publish
+        uses: actions/deploy-pages@v5.0.1
