@@ -50,3 +50,17 @@ The API's own [design](api/docs/RATIONALE.md) plans the waitlist like this: a di
 | Joining twice with the same key gives one place in the queue | The retry promise applies to the waitlist too |
 | When a booking is cancelled, the diner who joined first is offered the table | The queue must be fair |
 | Leaving the waitlist means no offer is made | A table must not be held for someone who has gone |
+
+## The improvement: one link to the latest report
+
+The latest report from `main` is always at **<https://nasser-jadagwa-samiru.github.io/api-testing-a-selassies-table/>**.
+
+**Why it is worth having.** A report only helps the owner if they can reach it. Without this link they would need a GitHub account, would have to find the right run, and would have to download a file that GitHub deletes after a time. Now they can bookmark one page and open it on a phone. The team can send the same link when someone asks whether booking still works.
+
+**What it shows.** The page is replaced after every push to `main`, including when tests fail, because an owner who only sees good news cannot trust the page. A trial on another branch never changes it.
+
+**What was accepted in return:**
+
+- The page is public. It holds only made-up test data, which is one more reason never to run the suite against the live restaurant.
+- It shows only the latest report. Older ones stay with their runs on GitHub until they expire.
+- If a run produces no report, the page keeps the previous one. The pipeline is still red, and the date at the top shows the report's age.

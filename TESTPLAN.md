@@ -155,6 +155,7 @@ Then open `api-tests/target/allure-report/index.html` in a browser. The first ru
 
 - Results from earlier runs stay in `target/allure-results` and appear in the report as retries. To report on one run alone, run the suite with `mvn clean test`.
 - On every push, the pipeline publishes the report as `allure-report.html`, even when tests fail. It is under **Artifacts** on the run's page in GitHub Actions.
+- The latest report from `main` is always at **<https://nasser-jadagwa-samiru.github.io/api-testing-a-selassies-table/>**, which needs no GitHub account. It is replaced after every push to `main`, even when tests fail. If a run produces no report, for example because the API did not start, the page keeps the previous one, so check the date at the top.
 - `sample-report/allure-report.html` is a sample from a run where every test passed.
 
 ## 7. Test cases
@@ -258,6 +259,6 @@ Found while preparing this plan, and reported in the test note rather than hidde
 - A Postman collection covering the same endpoints
 - A Dockerfile that runs the suite
 - A GitHub Actions workflow that publishes the results even when tests fail
-- An Allure report on every run, with a sample in the repository
+- An Allure report on every run, with a sample in the repository and the latest one at a public link
 - A test note, [TEST-NOTE.md](TEST-NOTE.md): what is and is not covered, and the defects found
 - A rationale, [RATIONALE.md](RATIONALE.md): why these scenarios and checks, and how the suite takes on the waitlist
