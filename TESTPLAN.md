@@ -129,7 +129,21 @@ $env:API_BASE_URL = "http://localhost:9090"    # PowerShell
 
 No test data needs preparing or cleaning up. Restarting the API clears everything the tests created.
 
-**Status:** the plan is written before the tests. The steps for Docker and the Allure report are added here when those parts are built.
+### With Docker
+
+The suite itself then needs only Docker. Start the API as in step 1, and run these from the root of the repository:
+
+```bash
+docker build -t selassies-api-tests api-tests
+docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 selassies-api-tests
+```
+
+- `host.docker.internal` is how a container reaches the computer it runs on. On Linux, add `--add-host=host.docker.internal:host-gateway` before the image name.
+- The exit code is 0 only when every test passes.
+- To run one class, add for example `-Dtest=ReservationRetryTest` at the end.
+- Build the image again after changing a test.
+
+**Status:** the steps for the Allure report are added here when that part is built.
 
 ## 7. Test cases
 
