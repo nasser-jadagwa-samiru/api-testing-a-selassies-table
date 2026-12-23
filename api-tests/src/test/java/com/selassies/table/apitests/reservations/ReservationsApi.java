@@ -6,6 +6,7 @@ import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NO_CONTENT;
 import static org.apache.http.HttpStatus.SC_OK;
 
+import java.util.List;
 import java.util.Map;
 
 import io.restassured.http.ContentType;
@@ -15,6 +16,7 @@ public final class ReservationsApi {
 
     public static final String RESERVATIONS = "/api/reservations";
     public static final String RESERVATION = RESERVATIONS + "/{id}";
+    public static final String HISTORY = RESERVATION + "/history";
 
     public int add(int tableId, Booking booking) {
         return given().spec(api()).contentType(ContentType.JSON).body(booking.requestFor(tableId))
@@ -28,6 +30,19 @@ public final class ReservationsApi {
                 .when().get(RESERVATION, id)
                 .then().statusCode(SC_OK)
                 .extract().path("$");
+    }
+
+    public List<Integer> ids() {
+        return given().spec(api())
+                .when().get(RESERVATIONS)
+                .then().statusCode(SC_OK)
+                .extract().path("id");
+    }
+
+    public void change(int id, int tableId, Booking booking) {
+        given().spec(api()).contentType(ContentType.JSON).body(booking.requestFor(tableId))
+                .when().put(RESERVATION, id)
+                .then().statusCode(SC_OK);
     }
 
     public void cancel(int id) {

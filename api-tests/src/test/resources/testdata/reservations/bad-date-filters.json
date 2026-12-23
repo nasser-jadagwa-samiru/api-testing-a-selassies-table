@@ -1,0 +1,6 @@
+[
+  { "scenario": "words instead of a date", "field": "date",
+    "value": "next Friday" },
+  { "scenario": "a day that does not exist", "field": "date",
+    "value": "2030-02-30" }
+]

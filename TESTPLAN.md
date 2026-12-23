@@ -162,15 +162,15 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | R-01 | POST `/api/reservations` | Make a reservation | A table; valid details | 201; `Location` leads to the reservation; body matches what was sent |
 | R-02 | GET `/api/reservations/{id}` | Fetch one reservation | A booking | 200; its details |
 | R-03 | GET `/api/reservations` | List reservations, with and without a date | Bookings on two dates | 200; without a date, both are listed; with a date, only that date's |
-| R-04 | PUT `/api/reservations/{id}` | Change a reservation | A booking; new time, party and guest | 200; reading it back shows the new details |
+| R-04 | PUT `/api/reservations/{id}` | Change a reservation | A booking; new table, date, time, party and guest | 200; reading it back shows the new details |
 | R-05 | DELETE `/api/reservations/{id}` | Cancel a reservation | A booking | 204, no body; reading it back gives 404; it leaves the list |
 | R-06 | POST `/api/reservations`, PUT `/api/reservations/{id}` | Invalid fields | Each field missing; name or phone blank; party of 0; name of 101 characters; phone of 21; unreadable date or time | 400; `fields` names the bad field; nothing is stored or changed |
-| R-07 | POST `/api/reservations` | Values at the limits | Party of 1; party equal to the seats; name of 100 characters; phone of 20 | 201 |
-| R-08 | POST `/api/reservations` | Unreadable body | Not JSON; no body | 400; `fields` is empty |
-| R-09 | POST `/api/reservations`, PUT `/api/reservations/{id}` | Unknown table | Unknown table id | 404 |
+| R-07 | POST `/api/reservations` | Values at the limits | Party of 1; party equal to the seats; name of 1 and 100 characters; phone of 1 and 20 | 201; body matches what was sent |
+| R-08 | POST `/api/reservations` | Unreadable body | Not JSON; no body | 400; `fields` is empty; nothing is stored |
+| R-09 | POST `/api/reservations`, PUT `/api/reservations/{id}` | Unknown table | Unknown table id | 404; nothing is stored or changed |
 | R-10 | GET, PUT, DELETE `/api/reservations/{id}`, GET `/api/reservations/{id}/history` | Unknown reservation | Unknown id | 404 |
 | R-11 | GET, PUT, DELETE `/api/reservations/{id}`, GET `/api/reservations/{id}/history` | Id is not a number | Text as the id | 400; `fields` names `id` |
-| R-12 | GET `/api/reservations` | Date filter is not a date | Text as the date | 400; `fields` names `date` |
+| R-12 | GET `/api/reservations` | Date filter is not a date | Text as the date; a day that does not exist | 400; `fields` names `date` |
 | R-13 | POST `/api/reservations`, PUT `/api/reservations/{id}` | Party too large | One more guest than the table seats | 422 `PARTY_TOO_LARGE`; nothing is stored or changed |
 | **R-14** | POST `/api/reservations` | **Conflict: another diner wants a taken table** | A booking; a different guest and key, same table and time | 409 `TABLE_TAKEN` with `alternatives`; the first booking is unchanged; exactly one booking for the table |
 | R-15 | POST `/api/reservations` | Overlapping times | A booking; starts 1 h 59 min before and after it | 409 `TABLE_TAKEN` |

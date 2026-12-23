@@ -1,0 +1,12 @@
+[
+  { "scenario": "the smallest party allowed: 1", "field": "partySize",
+    "value": 1 },
+  { "scenario": "the shortest guest name allowed: 1 character", "field": "guestName",
+    "value": "K" },
+  { "scenario": "the longest guest name allowed: 100 characters", "field": "guestName",
+    "value": "1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890" },
+  { "scenario": "the shortest phone number allowed: 1 character", "field": "phone",
+    "value": "0" },
+  { "scenario": "the longest phone number allowed: 20 characters", "field": "phone",
+    "value": "12345678901234567890" }
+]
