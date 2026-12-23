@@ -63,3 +63,25 @@ jobs:
           name: api-test-results
           path: results
           if-no-files-found: error
+
+      - name: Set up Node for Allure
+        if: always()
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26.15.1
+
+      - name: Build the Allure report
+        if: always()
+        working-directory: api-tests
+        run: |
+          npx --yes allure@3.33.0 generate --output ../report ../results/allure-results
+          mv ../report/index.html ../report/allure-report.html
+
+      # Published on its own and not zipped, so it opens in a browser straight away.
+      - name: Publish the Allure report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: report/allure-report.html
+          archive: false
+          if-no-files-found: error
