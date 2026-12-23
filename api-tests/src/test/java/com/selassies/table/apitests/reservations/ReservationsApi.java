@@ -39,6 +39,14 @@ public final class ReservationsApi {
                 .extract().path("id");
     }
 
+    // Counts what is really stored, whatever the replies said.
+    public List<Integer> idsForTable(int tableId) {
+        return given().spec(api())
+                .when().get(RESERVATIONS)
+                .then().statusCode(SC_OK)
+                .extract().path("findAll { it.tableId == %s }.id", String.valueOf(tableId));
+    }
+
     public void change(int id, int tableId, Booking booking) {
         given().spec(api()).contentType(ContentType.JSON).body(booking.requestFor(tableId))
                 .when().put(RESERVATION, id)

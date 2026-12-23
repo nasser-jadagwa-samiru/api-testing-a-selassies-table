@@ -1,0 +1,4 @@
+[
+  { "scenario": "exactly 2 hours before the first one", "minutesLater": -120 },
+  { "scenario": "exactly 2 hours after the first one", "minutesLater": 120 }
+]

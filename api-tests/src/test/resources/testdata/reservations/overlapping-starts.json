@@ -1,0 +1,4 @@
+[
+  { "scenario": "1 hour 59 minutes before the first one", "minutesLater": -119 },
+  { "scenario": "1 hour 59 minutes after the first one", "minutesLater": 119 }
+]

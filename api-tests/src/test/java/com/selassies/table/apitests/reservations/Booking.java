@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
+import com.selassies.table.apitests.support.TestFiles;
 import org.hamcrest.Matcher;
 
 // The date is a number of days from today, so the test data never goes out of date.
@@ -23,8 +24,17 @@ public record Booking(int daysFromToday, String time, int partySize, String gues
         return TODAY.plusDays(daysFromToday).toString();
     }
 
+    public static Booking read(String file) {
+        return TestFiles.read("reservations/" + file, Booking.class);
+    }
+
     public Booking withPartySize(int newPartySize) {
         return new Booking(daysFromToday, time, newPartySize, guestName, phone);
+    }
+
+    public Booking startingLater(int minutes) {
+        String newTime = LocalTime.parse(time).plusMinutes(minutes).toString();
+        return new Booking(daysFromToday, newTime, partySize, guestName, phone);
     }
 
     public Map<String, Object> requestFor(int tableId) {

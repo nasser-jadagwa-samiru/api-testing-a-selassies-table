@@ -59,8 +59,8 @@ class ReservationsTest {
     private final TablesApi tables = new TablesApi();
     private final ReservationsApi reservations = new ReservationsApi();
     private final Table table = TestFiles.read("tables/valid-table.json", Table.class);
-    private final Booking booking = readBooking("valid-booking.json");
-    private final Booking changedBooking = readBooking("changed-booking.json");
+    private final Booking booking = Booking.read("valid-booking.json");
+    private final Booking changedBooking = Booking.read("changed-booking.json");
     private final BadIds badIds = TestFiles.read("bad-ids.json", BadIds.class);
 
     static FieldValue[] invalidFields() {
@@ -375,11 +375,26 @@ class ReservationsTest {
     }
 
     @Test
+    @DisplayName("R-19: A reservation cannot be cancelled twice")
+    @Description("Once cancelled, a reservation is reported as not found.")
+    void refusesSecondCancel() {
+        int id = reservations.add(tables.add(table), booking);
+        reservations.cancel(id);
+
+        given().spec(api())
+                .when().delete(RESERVATION, id)
+                .then()
+                // Checked first, because a wrong success has no body for the next line to read.
+                .statusCode(SC_NOT_FOUND)
+                .spec(errorWithoutCode(SC_NOT_FOUND));
+    }
+
+    @Test
     @DisplayName("R-25: A reservation for a date that has passed is accepted")
     @Description("Plain reservations have no rule against past dates. Booking requests do.")
     void addsReservationInPast() {
         int tableId = tables.add(table);
-        Booking past = readBooking("past-booking.json");
+        Booking past = Booking.read("past-booking.json");
 
         add(past.requestFor(tableId)).then()
                 .statusCode(SC_CREATED)
@@ -435,9 +450,5 @@ class ReservationsTest {
             request.contentType(ContentType.JSON).body(booking.requestFor(tables.add(table)));
         }
         return request.when().request(method, RESERVATION, id);
-    }
-
-    private static Booking readBooking(String name) {
-        return TestFiles.read("reservations/" + name, Booking.class);
     }
 }

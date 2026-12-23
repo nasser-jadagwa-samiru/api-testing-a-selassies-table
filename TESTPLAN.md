@@ -173,7 +173,7 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | R-12 | GET `/api/reservations` | Date filter is not a date | Text as the date; a day that does not exist | 400; `fields` names `date` |
 | R-13 | POST `/api/reservations`, PUT `/api/reservations/{id}` | Party too large | One more guest than the table seats | 422 `PARTY_TOO_LARGE`; nothing is stored or changed |
 | **R-14** | POST `/api/reservations` | **Conflict: another diner wants a taken table** | A booking; a different guest and key, same table and time | 409 `TABLE_TAKEN` with `alternatives`; the first booking is unchanged; exactly one booking for the table |
-| R-15 | POST `/api/reservations` | Overlapping times | A booking; starts 1 h 59 min before and after it | 409 `TABLE_TAKEN` |
+| R-15 | POST `/api/reservations` | Overlapping times | A booking; starts 1 h 59 min before and after it | 409 `TABLE_TAKEN`; exactly one booking for the table |
 | R-16 | POST `/api/reservations` | Back-to-back times | A booking; starts exactly 2 h before and after it | 201 |
 | R-17 | PUT `/api/reservations/{id}` | Move onto a taken time | Two bookings on one table | 409 `TABLE_TAKEN` with `alternatives`; the moved booking stays where it was |
 | R-18 | POST `/api/reservations` | Cancelling frees the table | A cancelled booking; same table and time | 201 |
@@ -182,7 +182,7 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | R-21 | POST `/api/reservations` | The same request twice, without a key | A table; the same body both times | First 201, then 409 `TABLE_TAKEN`; exactly one booking for the table |
 | R-22 | POST `/api/reservations` | Key reused for a different booking | A booking made with a key; same key, different time | 422 `IDEMPOTENCY_KEY_REUSED`; the first booking is unchanged; exactly one booking for the table |
 | R-23 | POST `/api/reservations` | Late retry after a cancel | A booking made with a key, then cancelled | 410 `RESERVATION_CANCELLED`; no booking for the table |
-| R-24 | POST `/api/reservations` | Bad key | Blank key; key of 256 characters | 400 `IDEMPOTENCY_KEY_MISSING`; 400 `IDEMPOTENCY_KEY_TOO_LONG` |
+| R-24 | POST `/api/reservations` | Bad key | Blank key; key of 256 characters | 400 `IDEMPOTENCY_KEY_MISSING`; 400 `IDEMPOTENCY_KEY_TOO_LONG`; nothing is stored |
 | R-25 | POST `/api/reservations` | Date in the past | A table; yesterday | 201: this endpoint has no past-date rule |
 | R-26 | GET `/api/reservations/{id}/history` | History outlives a cancel | A booking, changed and then cancelled | 200; `CREATED`, `UPDATED`, `CANCELLED` in that order, with the details before and after each |
 

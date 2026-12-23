@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["alternatives"],
+  "properties": {
+    "alternatives": {
+      "type": "object",
+      "required": ["sameTable", "sameTime"],
+      "properties": {
+        "sameTable": { "type": "array", "items": { "type": "string" } },
+        "sameTime": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tableId", "seats", "area"],
+            "properties": {
+              "tableId": { "type": "integer" },
+              "seats": { "type": "integer" },
+              "area": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

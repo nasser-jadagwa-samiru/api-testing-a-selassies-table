@@ -1,6 +1,7 @@
 package com.selassies.table.apitests.support;
 
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.apache.http.HttpStatus.SC_CONFLICT;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -36,6 +37,14 @@ public final class ApiSpecs {
     public static ResponseSpecification errorWithCode(int status, String code) {
         return error(status)
                 .expectBody("code", equalTo(code))
+                .build();
+    }
+
+    // The only refusal that also suggests other times and tables.
+    public static ResponseSpecification tableTaken() {
+        return error(SC_CONFLICT)
+                .expectBody("code", equalTo("TABLE_TAKEN"))
+                .expectBody(matchesJsonSchemaInClasspath("schemas/table-taken-error.json"))
                 .build();
     }
 
