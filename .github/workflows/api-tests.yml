@@ -1,0 +1,60 @@
+name: API tests
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: api/pom.xml
+
+      # The API's own unit tests are skipped: this pipeline checks it from the outside.
+      - name: Build the API
+        run: mvn -B -f api/pom.xml package -DskipTests
+
+      - name: Build the test image
+        run: docker build -t selassies-api-tests api-tests
+
+      - name: Start the API
+        run: |
+          mkdir -p results
+          java -jar api/target/tables-api-1.0.0.jar > results/api.log 2>&1 &
+
+      # Fails the pipeline if the API never answers.
+      - name: Wait until the API answers
+        run: >
+          curl --fail --silent --show-error --output /dev/null --max-time 5
+          --retry 30 --retry-delay 2 --retry-all-errors
+          http://localhost:8080/api/tables
+
+      # The exit code of this step decides whether the pipeline is green or red.
+      - name: Run the API tests
+        run: >
+          docker run --rm --network host
+          -e API_BASE_URL=http://localhost:8080
+          -v "$PWD/results/allure-results:/suite/target/allure-results"
+          -v "$PWD/results/surefire-reports:/suite/target/surefire-reports"
+          selassies-api-tests
+
+      # Also runs when a test has failed, because that is when the results matter most.
+      - name: Publish the results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: api-test-results
+          path: results
+          if-no-files-found: error
