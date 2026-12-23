@@ -3,35 +3,32 @@ package com.selassies.table.apitests.reservations;
 import static com.selassies.table.apitests.reservations.ReservationsApi.HISTORY;
 import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATION;
 import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATIONS;
+import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATION_SCHEMA;
 import static com.selassies.table.apitests.support.ApiSpecs.api;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithoutCode;
+import static com.selassies.table.apitests.support.ApiSpecs.invalidField;
+import static com.selassies.table.apitests.support.ApiSpecs.unreadableRequest;
+import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
+import static com.selassies.table.apitests.support.Location.follow;
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.withArgs;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
-import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 import static org.apache.http.HttpStatus.SC_NO_CONTENT;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.apache.http.HttpStatus.SC_UNPROCESSABLE_ENTITY;
-import static org.hamcrest.Matchers.aMapWithSize;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-
-import java.util.List;
-import java.util.Map;
 
 import com.selassies.table.apitests.support.BadIds;
 import com.selassies.table.apitests.support.FieldValue;
@@ -45,6 +42,8 @@ import io.restassured.http.ContentType;
 import io.restassured.http.Method;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,7 +52,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @DisplayName("Reservations")
 class ReservationsTest {
 
-    private static final String RESERVATION_SCHEMA = "schemas/reservation.json";
     private static final String HISTORY_SCHEMA = "schemas/reservation-history.json";
 
     private final TablesApi tables = new TablesApi();
@@ -90,19 +88,17 @@ class ReservationsTest {
     void addsReservation() {
         int tableId = tables.add(table);
 
-        Response created = add(booking.requestFor(tableId));
+        Response created = reservations.post(booking.requestFor(tableId));
 
         created.then()
                 .statusCode(SC_CREATED)
                 .contentType(ContentType.JSON)
-                .header("Location", notNullValue())
+                .header(LOCATION_HEADER, notNullValue())
                 .body(matchesJsonSchemaInClasspath(RESERVATION_SCHEMA))
                 .body("$", booking.shownOn(tableId));
 
         int id = created.path("id");
-        given().spec(api())
-                .when().get(created.header("Location"))
-                .then()
+        follow(created).then()
                 .statusCode(SC_OK)
                 .body("id", equalTo(id))
                 .body("$", booking.shownOn(tableId));
@@ -115,7 +111,7 @@ class ReservationsTest {
         int tableId = tables.add(table);
         int id = reservations.add(tableId, booking);
 
-        fetch(id).then()
+        reservations.get(id).then()
                 .statusCode(SC_OK)
                 .contentType(ContentType.JSON)
                 .body(matchesJsonSchemaInClasspath(RESERVATION_SCHEMA))
@@ -168,14 +164,14 @@ class ReservationsTest {
         int id = reservations.add(tables.add(table), booking);
         int newTableId = tables.add(table);
 
-        change(id, changedBooking.requestFor(newTableId)).then()
+        reservations.put(id, changedBooking.requestFor(newTableId)).then()
                 .statusCode(SC_OK)
                 .contentType(ContentType.JSON)
                 .body(matchesJsonSchemaInClasspath(RESERVATION_SCHEMA))
                 .body("id", equalTo(id))
                 .body("$", changedBooking.shownOn(newTableId));
 
-        fetch(id).then()
+        reservations.get(id).then()
                 .statusCode(SC_OK)
                 .body("$", changedBooking.shownOn(newTableId));
     }
@@ -186,13 +182,11 @@ class ReservationsTest {
     void cancelsReservation() {
         int id = reservations.add(tables.add(table), booking);
 
-        given().spec(api())
-                .when().delete(RESERVATION, id)
-                .then()
+        reservations.delete(id).then()
                 .statusCode(SC_NO_CONTENT)
                 .body(emptyString());
 
-        fetch(id).then().statusCode(SC_NOT_FOUND);
+        reservations.get(id).then().statusCode(SC_NOT_FOUND);
         assertFalse(reservations.ids().contains(id), "The list must not show it any more");
     }
 
@@ -204,9 +198,8 @@ class ReservationsTest {
         int tableId = tables.add(table);
         List<Integer> idsBefore = reservations.ids();
 
-        add(invalid.applyTo(booking.requestFor(tableId))).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey(invalid.field())));
+        reservations.post(invalid.applyTo(booking.requestFor(tableId))).then()
+                .spec(invalidField(invalid.field()));
 
         assertEquals(idsBefore, reservations.ids(), "The refused reservation must not be saved");
     }
@@ -221,9 +214,8 @@ class ReservationsTest {
         int id = reservations.add(tableId, booking);
         Map<String, Object> before = reservations.fetch(id);
 
-        change(id, invalid.applyTo(changedBooking.requestFor(tableId))).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey(invalid.field())));
+        reservations.put(id, invalid.applyTo(changedBooking.requestFor(tableId))).then()
+                .spec(invalidField(invalid.field()));
 
         assertEquals(before, reservations.fetch(id), "The reservation must stay as it was");
     }
@@ -235,7 +227,7 @@ class ReservationsTest {
     void addsReservationAtLimit(FieldValue atLimit) {
         int tableId = tables.add(table);
 
-        add(atLimit.applyTo(booking.requestFor(tableId))).then()
+        reservations.post(atLimit.applyTo(booking.requestFor(tableId))).then()
                 .statusCode(SC_CREATED)
                 .body(atLimit.field(), equalTo(atLimit.value()));
     }
@@ -247,7 +239,7 @@ class ReservationsTest {
         int tableId = tables.add(table);
         Booking fullTable = booking.withPartySize(table.seats());
 
-        add(fullTable.requestFor(tableId)).then()
+        reservations.post(fullTable.requestFor(tableId)).then()
                 .statusCode(SC_CREATED)
                 .body("$", fullTable.shownOn(tableId));
     }
@@ -259,9 +251,8 @@ class ReservationsTest {
     void refusesUnreadableBody(UnreadableBody unreadable) {
         List<Integer> idsBefore = reservations.ids();
 
-        add(unreadable.body()).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", anEmptyMap());
+        reservations.post(unreadable.body()).then()
+                .spec(unreadableRequest());
 
         assertEquals(idsBefore, reservations.ids(), "The refused request must not be saved");
     }
@@ -272,7 +263,7 @@ class ReservationsTest {
     void refusesUnknownTable() {
         List<Integer> idsBefore = reservations.ids();
 
-        add(booking.requestFor(badIds.unknown())).then()
+        reservations.post(booking.requestFor(badIds.unknown())).then()
                 .spec(errorWithoutCode(SC_NOT_FOUND));
 
         assertEquals(idsBefore, reservations.ids(), "The refused reservation must not be saved");
@@ -286,7 +277,7 @@ class ReservationsTest {
         int id = reservations.add(tables.add(table), booking);
         Map<String, Object> before = reservations.fetch(id);
 
-        change(id, changedBooking.requestFor(badIds.unknown())).then()
+        reservations.put(id, changedBooking.requestFor(badIds.unknown())).then()
                 .spec(errorWithoutCode(SC_NOT_FOUND));
 
         assertEquals(before, reservations.fetch(id), "The reservation must stay as it was");
@@ -319,8 +310,7 @@ class ReservationsTest {
     @Description("The reply must say that the id is what is wrong.")
     void refusesIdThatIsNotNumber(RecordAction action) {
         send(action.method(), badIds.notANumber()).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey("id")));
+                .spec(invalidField("id"));
     }
 
     @Test
@@ -330,8 +320,7 @@ class ReservationsTest {
         given().spec(api())
                 .when().get(HISTORY, badIds.notANumber())
                 .then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey("id")));
+                .spec(invalidField("id"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -342,8 +331,7 @@ class ReservationsTest {
         given().spec(api()).queryParam(bad.field(), bad.value())
                 .when().get(RESERVATIONS)
                 .then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey(bad.field())));
+                .spec(invalidField(bad.field()));
     }
 
     @Test
@@ -353,7 +341,7 @@ class ReservationsTest {
         int tableId = tables.add(table);
         List<Integer> idsBefore = reservations.ids();
 
-        add(booking.withPartySize(table.seats() + 1).requestFor(tableId)).then()
+        reservations.post(booking.withPartySize(table.seats() + 1).requestFor(tableId)).then()
                 .spec(errorWithCode(SC_UNPROCESSABLE_ENTITY, "PARTY_TOO_LARGE"));
 
         assertEquals(idsBefore, reservations.ids(), "The refused reservation must not be saved");
@@ -368,7 +356,7 @@ class ReservationsTest {
         int id = reservations.add(tableId, booking);
         Map<String, Object> before = reservations.fetch(id);
 
-        change(id, booking.withPartySize(table.seats() + 1).requestFor(tableId)).then()
+        reservations.put(id, booking.withPartySize(table.seats() + 1).requestFor(tableId)).then()
                 .spec(errorWithCode(SC_UNPROCESSABLE_ENTITY, "PARTY_TOO_LARGE"));
 
         assertEquals(before, reservations.fetch(id), "The reservation must stay as it was");
@@ -381,9 +369,7 @@ class ReservationsTest {
         int id = reservations.add(tables.add(table), booking);
         reservations.cancel(id);
 
-        given().spec(api())
-                .when().delete(RESERVATION, id)
-                .then()
+        reservations.delete(id).then()
                 // Checked first, because a wrong success has no body for the next line to read.
                 .statusCode(SC_NOT_FOUND)
                 .spec(errorWithoutCode(SC_NOT_FOUND));
@@ -396,7 +382,7 @@ class ReservationsTest {
         int tableId = tables.add(table);
         Booking past = Booking.read("past-booking.json");
 
-        add(past.requestFor(tableId)).then()
+        reservations.post(past.requestFor(tableId)).then()
                 .statusCode(SC_CREATED)
                 .body("$", past.shownOn(tableId));
     }
@@ -409,7 +395,7 @@ class ReservationsTest {
         int tableId = tables.add(table);
         int newTableId = tables.add(table);
         int id = reservations.add(tableId, booking);
-        reservations.change(id, newTableId, changedBooking);
+        reservations.change(id, changedBooking.requestFor(newTableId));
         reservations.cancel(id);
 
         given().spec(api())
@@ -426,21 +412,6 @@ class ReservationsTest {
                 .body("[1].after", changedBooking.shownOn(newTableId))
                 .body("[2].before", changedBooking.shownOn(newTableId))
                 .body("[2].after", changedBooking.shownOn(newTableId));
-    }
-
-    private Response add(Object body) {
-        return given().spec(api()).contentType(ContentType.JSON).body(body)
-                .when().post(RESERVATIONS);
-    }
-
-    private Response fetch(int id) {
-        return given().spec(api())
-                .when().get(RESERVATION, id);
-    }
-
-    private Response change(int id, Object body) {
-        return given().spec(api()).contentType(ContentType.JSON).body(body)
-                .when().put(RESERVATION, id);
     }
 
     private Response send(Method method, Object id) {

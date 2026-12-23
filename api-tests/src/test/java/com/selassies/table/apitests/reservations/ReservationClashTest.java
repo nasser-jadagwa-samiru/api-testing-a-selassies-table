@@ -1,12 +1,7 @@
 package com.selassies.table.apitests.reservations;
 
-import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATION;
-import static com.selassies.table.apitests.reservations.ReservationsApi.RESERVATIONS;
-import static com.selassies.table.apitests.support.ApiSpecs.api;
 import static com.selassies.table.apitests.support.ApiSpecs.tableTaken;
-import static com.selassies.table.apitests.support.RetryKeys.KEY_HEADER;
 import static com.selassies.table.apitests.support.RetryKeys.newKey;
-import static io.restassured.RestAssured.given;
 import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.empty;
@@ -14,15 +9,12 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.List;
-import java.util.Map;
-
 import com.selassies.table.apitests.support.TestFiles;
 import com.selassies.table.apitests.tables.Table;
 import com.selassies.table.apitests.tables.TablesApi;
 import io.qameta.allure.Description;
-import io.restassured.http.ContentType;
-import io.restassured.response.Response;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,12 +45,12 @@ class ReservationClashTest {
             + "only one for the table.")
     void refusesTakenTable() {
         int tableId = tables.add(table);
-        int firstId = add(tableId, booking).then()
+        int firstId = reservations.post(booking.requestFor(tableId), newKey()).then()
                 .statusCode(SC_CREATED)
                 .extract().path("id");
         Map<String, Object> firstBefore = reservations.fetch(firstId);
 
-        add(tableId, otherDiner).then()
+        reservations.post(otherDiner.requestFor(tableId), newKey()).then()
                 .spec(tableTaken())
                 .body("alternatives.sameTable", not(empty()))
                 .body("alternatives.sameTime.tableId", not(hasItem(tableId)));
@@ -76,8 +68,9 @@ class ReservationClashTest {
     void refusesOverlap(OtherStart other) {
         int tableId = tables.add(table);
         int firstId = reservations.add(tableId, booking);
+        Booking overlapping = otherDiner.startingLater(other.minutesLater());
 
-        add(tableId, otherDiner.startingLater(other.minutesLater())).then()
+        reservations.post(overlapping.requestFor(tableId), newKey()).then()
                 .spec(tableTaken());
 
         assertEquals(List.of(firstId), reservations.idsForTable(tableId),
@@ -93,7 +86,7 @@ class ReservationClashTest {
         reservations.add(tableId, booking);
         Booking backToBack = otherDiner.startingLater(other.minutesLater());
 
-        add(tableId, backToBack).then()
+        reservations.post(backToBack.requestFor(tableId), newKey()).then()
                 .statusCode(SC_CREATED)
                 .body("$", backToBack.shownOn(tableId));
     }
@@ -108,9 +101,7 @@ class ReservationClashTest {
         int movedId = reservations.add(tableId, laterBooking);
         Map<String, Object> before = reservations.fetch(movedId);
 
-        given().spec(api()).contentType(ContentType.JSON).body(otherDiner.requestFor(tableId))
-                .when().put(RESERVATION, movedId)
-                .then()
+        reservations.put(movedId, otherDiner.requestFor(tableId)).then()
                 .spec(tableTaken());
 
         assertEquals(before, reservations.fetch(movedId), "The reservation must stay as it was");
@@ -123,7 +114,7 @@ class ReservationClashTest {
         int tableId = tables.add(table);
         reservations.cancel(reservations.add(tableId, booking));
 
-        add(tableId, otherDiner).then()
+        reservations.post(otherDiner.requestFor(tableId), newKey()).then()
                 .statusCode(SC_CREATED)
                 .body("$", otherDiner.shownOn(tableId));
     }
@@ -137,23 +128,12 @@ class ReservationClashTest {
         int id = reservations.add(tableId, booking);
         Booking smallerParty = booking.withPartySize(booking.partySize() - 1);
 
-        given().spec(api()).contentType(ContentType.JSON).body(smallerParty.requestFor(tableId))
-                .when().put(RESERVATION, id)
-                .then()
+        reservations.put(id, smallerParty.requestFor(tableId)).then()
                 .statusCode(SC_OK)
                 .body("$", smallerParty.shownOn(tableId));
 
-        given().spec(api())
-                .when().get(RESERVATION, id)
-                .then()
+        reservations.get(id).then()
                 .statusCode(SC_OK)
                 .body("$", smallerParty.shownOn(tableId));
-    }
-
-    // Every request has its own key, so the API cannot mistake one diner for another's retry.
-    private Response add(int tableId, Booking wanted) {
-        return given().spec(api()).contentType(ContentType.JSON).header(KEY_HEADER, newKey())
-                .body(wanted.requestFor(tableId))
-                .when().post(RESERVATIONS);
     }
 }

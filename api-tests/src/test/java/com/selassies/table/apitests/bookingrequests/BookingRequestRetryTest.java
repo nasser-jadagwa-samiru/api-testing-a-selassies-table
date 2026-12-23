@@ -1,12 +1,11 @@
 package com.selassies.table.apitests.bookingrequests;
 
-import static com.selassies.table.apitests.bookingrequests.BookingRequestsApi.BOOKING_REQUESTS;
-import static com.selassies.table.apitests.support.ApiSpecs.api;
+import static com.selassies.table.apitests.bookingrequests.BookingRequestsApi.BOOKING_SCHEMA;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
+import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
 import static com.selassies.table.apitests.support.RetryKeys.REPLAYED_HEADER;
 import static com.selassies.table.apitests.support.RetryKeys.newKey;
 import static com.selassies.table.apitests.support.RetryKeys.newKeyOfLength;
-import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.apache.http.HttpStatus.SC_CREATED;
@@ -14,9 +13,6 @@ import static org.apache.http.HttpStatus.SC_OK;
 import static org.apache.http.HttpStatus.SC_UNPROCESSABLE_ENTITY;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import java.util.List;
-import java.util.Map;
 
 import com.selassies.table.apitests.reservations.Booking;
 import com.selassies.table.apitests.reservations.ReservationsApi;
@@ -27,6 +23,8 @@ import com.selassies.table.apitests.tables.TablesApi;
 import io.qameta.allure.Description;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -55,16 +53,16 @@ class BookingRequestRetryTest {
     void retryMakesOnlyOneBooking() {
         int tableId = tables.add(table);
         String key = newKey();
-        Response first = bookingRequests.add(tableId, booking, key);
+        Response first = bookingRequests.add(booking.requestFor(tableId), key);
         int id = first.path("id");
         int reservationId = first.path("reservationId");
 
-        bookingRequests.send(booking.requestFor(tableId), key).then()
+        bookingRequests.post(booking.requestFor(tableId), key).then()
                 .statusCode(SC_OK)
                 .contentType(ContentType.JSON)
                 .header(REPLAYED_HEADER, "true")
-                .header("Location", first.header("Location"))
-                .body(matchesJsonSchemaInClasspath("schemas/booking-request.json"))
+                .header(LOCATION_HEADER, first.header(LOCATION_HEADER))
+                .body(matchesJsonSchemaInClasspath(BOOKING_SCHEMA))
                 .body("id", equalTo(id))
                 .body("reservationId", equalTo(reservationId))
                 .body("status", equalTo("CONFIRMED"))
@@ -81,9 +79,7 @@ class BookingRequestRetryTest {
     void refusesMissingKey() {
         int tableId = tables.add(table);
 
-        given().spec(api()).contentType(ContentType.JSON).body(booking.requestFor(tableId))
-                .when().post(BOOKING_REQUESTS)
-                .then()
+        bookingRequests.post(booking.requestFor(tableId)).then()
                 .spec(errorWithCode(SC_BAD_REQUEST, "IDEMPOTENCY_KEY_MISSING"));
 
         assertEquals(List.of(), reservations.idsForTable(tableId), "Nothing must be saved");
@@ -96,7 +92,7 @@ class BookingRequestRetryTest {
     void refusesBadKey(BadKey bad) {
         int tableId = tables.add(table);
 
-        bookingRequests.send(booking.requestFor(tableId), bad.key()).then()
+        bookingRequests.post(booking.requestFor(tableId), bad.key()).then()
                 .spec(errorWithCode(SC_BAD_REQUEST, bad.code()));
 
         assertEquals(List.of(), reservations.idsForTable(tableId), "Nothing must be saved");
@@ -109,7 +105,7 @@ class BookingRequestRetryTest {
         int tableId = tables.add(table);
         String longestKey = newKeyOfLength(rules.longestKey());
 
-        bookingRequests.send(booking.requestFor(tableId), longestKey).then()
+        bookingRequests.post(booking.requestFor(tableId), longestKey).then()
                 .statusCode(SC_CREATED)
                 .body("$", booking.shownOn(tableId));
     }
@@ -121,12 +117,12 @@ class BookingRequestRetryTest {
     void refusesKeyUsedForAnotherBooking() {
         int tableId = tables.add(table);
         String key = newKey();
-        Response first = bookingRequests.add(tableId, booking, key);
+        Response first = bookingRequests.add(booking.requestFor(tableId), key);
         int id = first.path("id");
         int reservationId = first.path("reservationId");
         Map<String, Object> before = bookingRequests.fetch(id);
 
-        bookingRequests.send(laterBooking.requestFor(tableId), key).then()
+        bookingRequests.post(laterBooking.requestFor(tableId), key).then()
                 .spec(errorWithCode(SC_UNPROCESSABLE_ENTITY, "IDEMPOTENCY_KEY_REUSED"));
 
         assertEquals(before, bookingRequests.fetch(id), "The first booking must stay as it was");
@@ -141,11 +137,11 @@ class BookingRequestRetryTest {
     void lateRetryDoesNotReviveCancelled() {
         int tableId = tables.add(table);
         String key = newKey();
-        Response first = bookingRequests.add(tableId, booking, key);
+        Response first = bookingRequests.add(booking.requestFor(tableId), key);
         int id = first.path("id");
         reservations.cancel(first.path("reservationId"));
 
-        bookingRequests.send(booking.requestFor(tableId), key).then()
+        bookingRequests.post(booking.requestFor(tableId), key).then()
                 .statusCode(SC_OK)
                 .header(REPLAYED_HEADER, "true")
                 .body("id", equalTo(id))

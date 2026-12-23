@@ -1,7 +1,11 @@
 package com.selassies.table.apitests.support;
 
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.apache.http.HttpStatus.SC_CONFLICT;
+import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -31,6 +35,22 @@ public final class ApiSpecs {
     public static ResponseSpecification errorWithoutCode(int status) {
         return error(status)
                 .expectBody("$", not(hasKey("code")))
+                .build();
+    }
+
+    // The reply must blame this field and no other.
+    public static ResponseSpecification invalidField(String field) {
+        return error(SC_BAD_REQUEST)
+                .expectBody("$", not(hasKey("code")))
+                .expectBody("fields", allOf(aMapWithSize(1), hasKey(field)))
+                .build();
+    }
+
+    // Nothing could be read, so there is no field to blame.
+    public static ResponseSpecification unreadableRequest() {
+        return error(SC_BAD_REQUEST)
+                .expectBody("$", not(hasKey("code")))
+                .expectBody("fields", anEmptyMap())
                 .build();
     }
 

@@ -7,9 +7,6 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.List;
-import java.util.Map;
-
 import com.selassies.table.apitests.reservations.Booking;
 import com.selassies.table.apitests.reservations.ReservationsApi;
 import com.selassies.table.apitests.support.TestFiles;
@@ -17,6 +14,8 @@ import com.selassies.table.apitests.tables.Table;
 import com.selassies.table.apitests.tables.TablesApi;
 import io.qameta.allure.Description;
 import io.restassured.response.Response;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,12 +36,12 @@ class BookingRequestClashTest {
             + "one for the table.")
     void refusesTakenTable() {
         int tableId = tables.add(table);
-        Response first = bookingRequests.add(tableId, booking, newKey());
+        Response first = bookingRequests.add(booking.requestFor(tableId), newKey());
         int firstId = first.path("id");
         int firstReservationId = first.path("reservationId");
         Map<String, Object> firstBefore = bookingRequests.fetch(firstId);
 
-        bookingRequests.send(otherDiner.requestFor(tableId), newKey()).then()
+        bookingRequests.post(otherDiner.requestFor(tableId), newKey()).then()
                 .spec(tableTaken())
                 .body("alternatives.sameTable", not(empty()))
                 .body("alternatives.sameTime.tableId", not(hasItem(tableId)));

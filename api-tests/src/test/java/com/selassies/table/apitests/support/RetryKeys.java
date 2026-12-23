@@ -11,13 +11,13 @@ public final class RetryKeys {
     private RetryKeys() {
     }
 
-    // New every time, so a second run is never mistaken for a retry of the first.
-    public static String newKey() {
-        return UUID.randomUUID().toString();
-    }
-
     public static String newKeyOfLength(int length) {
         String key = newKey();
         return key + "-".repeat(length - key.length());
+    }
+
+    // New every time, so a second run is never mistaken for a retry of the first.
+    public static String newKey() {
+        return UUID.randomUUID().toString();
     }
 }

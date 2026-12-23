@@ -6,27 +6,20 @@ import static io.restassured.RestAssured.given;
 import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 
-import java.util.Map;
-
-import com.selassies.table.apitests.reservations.Booking;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import java.util.Map;
 
 public final class BookingRequestsApi {
 
     public static final String BOOKING_REQUESTS = "/api/booking-requests";
     public static final String BOOKING_REQUEST = BOOKING_REQUESTS + "/{id}";
+    public static final String BOOKING_SCHEMA = "schemas/booking-request.json";
 
-    // Checks nothing, so a test can expect a success or a refusal.
-    public Response send(Object body, String key) {
-        return given().spec(api()).contentType(ContentType.JSON).header(KEY_HEADER, key)
-                .body(body)
-                .when().post(BOOKING_REQUESTS);
-    }
+    // These set up a test or look at what is stored. A failure stops the test at once.
 
-    // The two below set up a test or look at what is stored. A failure stops the test at once.
-    public Response add(int tableId, Booking booking, String key) {
-        Response created = send(booking.requestFor(tableId), key);
+    public Response add(Map<String, Object> request, String key) {
+        Response created = post(request, key);
         created.then().statusCode(SC_CREATED);
         return created;
     }
@@ -36,5 +29,19 @@ public final class BookingRequestsApi {
                 .when().get(BOOKING_REQUEST, id)
                 .then().statusCode(SC_OK)
                 .extract().path("$");
+    }
+
+    // Named after HTTP verbs, these send a request and check nothing, so a test can expect a
+    // success or a refusal.
+
+    public Response post(Object body) {
+        return given().spec(api()).contentType(ContentType.JSON).body(body)
+                .when().post(BOOKING_REQUESTS);
+    }
+
+    public Response post(Object body, String key) {
+        return given().spec(api()).contentType(ContentType.JSON).header(KEY_HEADER, key)
+                .body(body)
+                .when().post(BOOKING_REQUESTS);
     }
 }

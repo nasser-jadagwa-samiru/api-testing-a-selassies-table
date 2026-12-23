@@ -5,28 +5,25 @@ import static io.restassured.RestAssured.given;
 import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import java.util.List;
 import java.util.Map;
 
-import io.restassured.http.ContentType;
-
-// Steps that set up a test or look at what is stored. A failure here stops the test at once.
 public final class TablesApi {
 
     public static final String TABLES = "/api/tables";
     public static final String TABLE = TABLES + "/{id}";
 
+    // These set up a test or look at what is stored. A failure stops the test at once.
+
     public int add(Table table) {
-        return given().spec(api()).contentType(ContentType.JSON).body(table)
-                .when().post(TABLES)
-                .then().statusCode(SC_CREATED)
+        return post(table).then().statusCode(SC_CREATED)
                 .extract().path("id");
     }
 
     public Map<String, Object> fetch(int id) {
-        return given().spec(api())
-                .when().get(TABLE, id)
-                .then().statusCode(SC_OK)
+        return get(id).then().statusCode(SC_OK)
                 .extract().path("$");
     }
 
@@ -35,5 +32,28 @@ public final class TablesApi {
                 .when().get(TABLES)
                 .then().statusCode(SC_OK)
                 .extract().path("id");
+    }
+
+    // Named after HTTP verbs, these send a request and check nothing, so a test can expect a
+    // success or a refusal.
+
+    public Response post(Object body) {
+        return given().spec(api()).contentType(ContentType.JSON).body(body)
+                .when().post(TABLES);
+    }
+
+    public Response get(int id) {
+        return given().spec(api())
+                .when().get(TABLE, id);
+    }
+
+    public Response put(int id, Object body) {
+        return given().spec(api()).contentType(ContentType.JSON).body(body)
+                .when().put(TABLE, id);
+    }
+
+    public Response delete(int id) {
+        return given().spec(api())
+                .when().delete(TABLE, id);
     }
 }

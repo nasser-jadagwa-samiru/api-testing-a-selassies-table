@@ -3,28 +3,24 @@ package com.selassies.table.apitests.tables;
 import static com.selassies.table.apitests.support.ApiSpecs.api;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithCode;
 import static com.selassies.table.apitests.support.ApiSpecs.errorWithoutCode;
+import static com.selassies.table.apitests.support.ApiSpecs.invalidField;
+import static com.selassies.table.apitests.support.ApiSpecs.unreadableRequest;
+import static com.selassies.table.apitests.support.Location.LOCATION_HEADER;
+import static com.selassies.table.apitests.support.Location.follow;
 import static com.selassies.table.apitests.tables.TablesApi.TABLE;
 import static com.selassies.table.apitests.tables.TablesApi.TABLES;
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.withArgs;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
-import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
 import static org.apache.http.HttpStatus.SC_CONFLICT;
 import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 import static org.apache.http.HttpStatus.SC_NO_CONTENT;
 import static org.apache.http.HttpStatus.SC_OK;
-import static org.hamcrest.Matchers.aMapWithSize;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import java.util.List;
-import java.util.Map;
 
 import com.selassies.table.apitests.reservations.Booking;
 import com.selassies.table.apitests.reservations.ReservationsApi;
@@ -39,6 +35,8 @@ import io.restassured.http.Method;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,8 +51,7 @@ class TablesTest {
     private final ReservationsApi reservations = new ReservationsApi();
     private final Table validTable = TestFiles.read("tables/valid-table.json", Table.class);
     private final Table changedTable = TestFiles.read("tables/changed-table.json", Table.class);
-    private final Booking booking =
-            TestFiles.read("reservations/valid-booking.json", Booking.class);
+    private final Booking booking = Booking.read("valid-booking.json");
     private final BadIds badIds = TestFiles.read("bad-ids.json", BadIds.class);
 
     static TableAtLimit[] tablesAtLimits() {
@@ -95,19 +92,17 @@ class TablesTest {
     @Description("Adds a table and checks the reply. Then follows the address in the reply to "
             + "check that the table was really saved.")
     void addsTable() {
-        Response created = add(validTable);
+        Response created = tables.post(validTable);
 
         created.then()
                 .statusCode(SC_CREATED)
                 .contentType(ContentType.JSON)
-                .header("Location", notNullValue())
+                .header(LOCATION_HEADER, notNullValue())
                 .body(matchesJsonSchemaInClasspath(TABLE_SCHEMA))
                 .spec(detailsOf(validTable));
 
         int id = created.path("id");
-        given().spec(api())
-                .when().get(created.header("Location"))
-                .then()
+        follow(created).then()
                 .statusCode(SC_OK)
                 .body("id", equalTo(id))
                 .spec(detailsOf(validTable));
@@ -119,7 +114,7 @@ class TablesTest {
     @Description("The smallest and largest values the restaurant allows must still be accepted, "
             + "and must not be changed.")
     void addsTableAtLimit(TableAtLimit atLimit) {
-        add(atLimit.table()).then()
+        tables.post(atLimit.table()).then()
                 .statusCode(SC_CREATED)
                 .spec(detailsOf(atLimit.table()));
     }
@@ -131,9 +126,8 @@ class TablesTest {
     void refusesInvalidTable(InvalidTable invalid) {
         List<Integer> idsBefore = tables.ids();
 
-        add(invalid.table()).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey(invalid.badField())));
+        tables.post(invalid.table()).then()
+                .spec(invalidField(invalid.badField()));
 
         assertEquals(idsBefore, tables.ids(), "The refused table must not be saved");
     }
@@ -145,9 +139,8 @@ class TablesTest {
     void refusesUnreadableBody(UnreadableBody unreadable) {
         List<Integer> idsBefore = tables.ids();
 
-        add(unreadable.body()).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", anEmptyMap());
+        tables.post(unreadable.body()).then()
+                .spec(unreadableRequest());
 
         assertEquals(idsBefore, tables.ids(), "The refused request must not save a table");
     }
@@ -158,9 +151,7 @@ class TablesTest {
     void fetchesTable() {
         int id = tables.add(validTable);
 
-        given().spec(api())
-                .when().get(TABLE, id)
-                .then()
+        tables.get(id).then()
                 .statusCode(SC_OK)
                 .contentType(ContentType.JSON)
                 .body(matchesJsonSchemaInClasspath(TABLE_SCHEMA))
@@ -175,14 +166,14 @@ class TablesTest {
     void changesTable() {
         int id = tables.add(validTable);
 
-        change(id, changedTable).then()
+        tables.put(id, changedTable).then()
                 .statusCode(SC_OK)
                 .contentType(ContentType.JSON)
                 .body(matchesJsonSchemaInClasspath(TABLE_SCHEMA))
                 .body("id", equalTo(id))
                 .spec(detailsOf(changedTable));
 
-        fetch(id).then()
+        tables.get(id).then()
                 .statusCode(SC_OK)
                 .spec(detailsOf(changedTable));
     }
@@ -195,9 +186,8 @@ class TablesTest {
         int id = tables.add(validTable);
         Map<String, Object> before = tables.fetch(id);
 
-        change(id, invalid.table()).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey(invalid.badField())));
+        tables.put(id, invalid.table()).then()
+                .spec(invalidField(invalid.badField()));
 
         assertEquals(before, tables.fetch(id), "The table must stay as it was");
     }
@@ -208,11 +198,11 @@ class TablesTest {
     void removesTable() {
         int id = tables.add(validTable);
 
-        remove(id).then()
+        tables.delete(id).then()
                 .statusCode(SC_NO_CONTENT)
                 .body(emptyString());
 
-        fetch(id).then().statusCode(SC_NOT_FOUND);
+        tables.get(id).then().statusCode(SC_NOT_FOUND);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -232,8 +222,7 @@ class TablesTest {
     @Description("The reply must say that the id is what is wrong.")
     void refusesIdThatIsNotNumber(RecordAction action) {
         send(action.method(), badIds.notANumber()).then()
-                .spec(errorWithoutCode(SC_BAD_REQUEST))
-                .body("fields", allOf(aMapWithSize(1), hasKey("id")));
+                .spec(invalidField("id"));
     }
 
     @Test
@@ -246,7 +235,7 @@ class TablesTest {
         Map<String, Object> tableBefore = tables.fetch(id);
         Map<String, Object> bookingBefore = reservations.fetch(bookingId);
 
-        remove(id).then()
+        tables.delete(id).then()
                 // Checked first, because a wrong success has no body for the next line to read.
                 .statusCode(SC_CONFLICT)
                 .spec(errorWithCode(SC_CONFLICT, "TABLE_HAS_BOOKINGS"));
@@ -265,7 +254,7 @@ class TablesTest {
         reservations.add(id, booking);
         Map<String, Object> before = tables.fetch(id);
 
-        change(id, validTable.withSeats(booking.partySize() - 1)).then()
+        tables.put(id, validTable.withSeats(booking.partySize() - 1)).then()
                 .spec(errorWithCode(SC_CONFLICT, "SEATS_BELOW_BOOKED_PARTY"));
 
         assertEquals(before, tables.fetch(id), "The table must stay as it was");
@@ -279,11 +268,11 @@ class TablesTest {
         reservations.add(id, booking);
         Table justBigEnough = validTable.withSeats(booking.partySize());
 
-        change(id, justBigEnough).then()
+        tables.put(id, justBigEnough).then()
                 .statusCode(SC_OK)
                 .spec(detailsOf(justBigEnough));
 
-        fetch(id).then()
+        tables.get(id).then()
                 .statusCode(SC_OK)
                 .spec(detailsOf(justBigEnough));
     }
@@ -296,29 +285,9 @@ class TablesTest {
         int bookingId = reservations.add(id, booking);
         reservations.cancel(bookingId);
 
-        remove(id).then().statusCode(SC_NO_CONTENT);
+        tables.delete(id).then().statusCode(SC_NO_CONTENT);
 
-        fetch(id).then().statusCode(SC_NOT_FOUND);
-    }
-
-    private Response add(Object body) {
-        return given().spec(api()).contentType(ContentType.JSON).body(body)
-                .when().post(TABLES);
-    }
-
-    private Response fetch(int id) {
-        return given().spec(api())
-                .when().get(TABLE, id);
-    }
-
-    private Response change(int id, Object body) {
-        return given().spec(api()).contentType(ContentType.JSON).body(body)
-                .when().put(TABLE, id);
-    }
-
-    private Response remove(int id) {
-        return given().spec(api())
-                .when().delete(TABLE, id);
+        tables.get(id).then().statusCode(SC_NOT_FOUND);
     }
 
     private Response send(Method method, Object id) {
