@@ -8,6 +8,14 @@
     "table": { "label": "Garden 7", "seats": 20, "area": "Garden" }
   },
   {
+    "scenario": "the shortest label allowed: 1 character",
+    "table": { "label": "G", "seats": 6, "area": "Garden" }
+  },
+  {
+    "scenario": "the shortest area allowed: 1 character",
+    "table": { "label": "Garden 7", "seats": 6, "area": "G" }
+  },
+  {
     "scenario": "the longest label allowed: 50 characters",
     "table": {
       "label": "12345678901234567890123456789012345678901234567890",
