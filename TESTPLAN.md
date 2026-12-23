@@ -98,7 +98,7 @@ The pipeline is proved the same way: a failing test is pushed on a branch, and t
 | Docker | Run the suite the same way on any machine |
 | GitHub Actions | Run the suite on every push |
 
-Exact versions are pinned in `api-tests/pom.xml`.
+Exact versions are pinned in `api-tests/pom.xml`, `api-tests/Dockerfile` and `.github/workflows/api-tests.yml`.
 
 ## 6. Environment and how to run
 
@@ -143,7 +143,19 @@ docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 selassies-api-t
 - To run one class, add for example `-Dtest=ReservationRetryTest` at the end.
 - Build the image again after changing a test.
 
-**Status:** the steps for the Allure report are added here when that part is built.
+### The Allure report
+
+Building the report also needs Node 22.18 or later. After running the suite with Maven, still in `api-tests`:
+
+```bash
+npx --yes allure@3.33.0 generate target/allure-results
+```
+
+Then open `api-tests/target/allure-report/index.html` in a browser. The first run downloads Allure, so it needs the internet.
+
+- Results from earlier runs stay in `target/allure-results` and appear in the report as retries. To report on one run alone, run the suite with `mvn clean test`.
+- On every push, the pipeline publishes the report as `allure-report.html`, even when tests fail. It is under **Artifacts** on the run's page in GitHub Actions.
+- `sample-report/allure-report.html` is a sample from a run where every test passed.
 
 ## 7. Test cases
 
