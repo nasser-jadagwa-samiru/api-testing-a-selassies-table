@@ -1,0 +1,26 @@
+[
+  {
+    "scenario": "the fewest seats allowed: 1",
+    "table": { "label": "Garden 7", "seats": 1, "area": "Garden" }
+  },
+  {
+    "scenario": "the most seats allowed: 20",
+    "table": { "label": "Garden 7", "seats": 20, "area": "Garden" }
+  },
+  {
+    "scenario": "the longest label allowed: 50 characters",
+    "table": {
+      "label": "12345678901234567890123456789012345678901234567890",
+      "seats": 6,
+      "area": "Garden"
+    }
+  },
+  {
+    "scenario": "the longest area allowed: 50 characters",
+    "table": {
+      "label": "Garden 7",
+      "seats": 6,
+      "area": "12345678901234567890123456789012345678901234567890"
+    }
+  }
+]

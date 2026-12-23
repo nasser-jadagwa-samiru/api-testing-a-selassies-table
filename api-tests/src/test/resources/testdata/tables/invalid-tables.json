@@ -1,0 +1,55 @@
+[
+  {
+    "scenario": "one seat too few: 0",
+    "table": { "label": "Garden 7", "seats": 0, "area": "Garden" },
+    "badField": "seats"
+  },
+  {
+    "scenario": "one seat too many: 21",
+    "table": { "label": "Garden 7", "seats": 21, "area": "Garden" },
+    "badField": "seats"
+  },
+  {
+    "scenario": "no number of seats",
+    "table": { "label": "Garden 7", "area": "Garden" },
+    "badField": "seats"
+  },
+  {
+    "scenario": "a label of only spaces",
+    "table": { "label": "   ", "seats": 6, "area": "Garden" },
+    "badField": "label"
+  },
+  {
+    "scenario": "no label",
+    "table": { "seats": 6, "area": "Garden" },
+    "badField": "label"
+  },
+  {
+    "scenario": "a label one character too long: 51",
+    "table": {
+      "label": "123456789012345678901234567890123456789012345678901",
+      "seats": 6,
+      "area": "Garden"
+    },
+    "badField": "label"
+  },
+  {
+    "scenario": "an area of only spaces",
+    "table": { "label": "Garden 7", "seats": 6, "area": "   " },
+    "badField": "area"
+  },
+  {
+    "scenario": "no area",
+    "table": { "label": "Garden 7", "seats": 6 },
+    "badField": "area"
+  },
+  {
+    "scenario": "an area one character too long: 51",
+    "table": {
+      "label": "Garden 7",
+      "seats": 6,
+      "area": "123456789012345678901234567890123456789012345678901"
+    },
+    "badField": "area"
+  }
+]

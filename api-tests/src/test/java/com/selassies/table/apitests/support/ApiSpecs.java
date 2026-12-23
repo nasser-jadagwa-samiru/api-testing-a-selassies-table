@@ -1,0 +1,39 @@
+package com.selassies.table.apitests.support;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
+
+import com.selassies.table.apitests.config.ApiConfig;
+import io.qameta.allure.restassured.AllureRestAssured;
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.builder.ResponseSpecBuilder;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
+
+// What every request has in common, and what every error reply has in common.
+public final class ApiSpecs {
+
+    private ApiSpecs() {
+    }
+
+    public static RequestSpecification api() {
+        return new RequestSpecBuilder()
+                .setBaseUri(ApiConfig.baseUrl())
+                .addFilter(new AllureRestAssured())
+                .build();
+    }
+
+    // Only the refusals listed in the test plan carry a code, so any other must not.
+    public static ResponseSpecification errorWithoutCode(int status) {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(status)
+                .expectContentType(ContentType.JSON)
+                .expectBody(matchesJsonSchemaInClasspath("schemas/error.json"))
+                .expectBody("status", equalTo(status))
+                .expectBody("$", not(hasKey("code")))
+                .build();
+    }
+}

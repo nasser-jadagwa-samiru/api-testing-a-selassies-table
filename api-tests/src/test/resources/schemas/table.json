@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["id", "label", "seats", "area"],
+  "properties": {
+    "id": { "type": "integer" },
+    "label": { "type": "string" },
+    "seats": { "type": "integer" },
+    "area": { "type": "string" }
+  }
+}

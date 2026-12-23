@@ -141,9 +141,9 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | --- | --- | --- | --- | --- |
 | T-01 | GET `/api/tables` | List the tables | A table | 200; the list contains it |
 | T-02 | POST `/api/tables` | Add a table | Valid label, seats, area | 201; `Location` leads to the new table; body matches what was sent |
-| T-03 | POST `/api/tables` | Values at the limits | Seats 1 and 20; label of 50 characters; area of 50 characters | 201 |
-| T-04 | POST `/api/tables` | Invalid fields | Seats 0, 21 or missing; label or area blank, missing or 51 characters | 400; `fields` names the bad field |
-| T-05 | POST `/api/tables` | Unreadable body | Not JSON; no body | 400; `fields` is empty |
+| T-03 | POST `/api/tables` | Values at the limits | Seats 1 and 20; label of 50 characters; area of 50 characters | 201; body matches what was sent |
+| T-04 | POST `/api/tables` | Invalid fields | Seats 0, 21 or missing; label or area blank, missing or 51 characters | 400; `fields` names the bad field; nothing is stored |
+| T-05 | POST `/api/tables` | Unreadable body | Not JSON; no body | 400; `fields` is empty; nothing is stored |
 | T-06 | GET `/api/tables/{id}` | Fetch one table | A table | 200; its details |
 | T-07 | PUT `/api/tables/{id}` | Change a table | A table; new label, seats, area | 200; reading it back shows the new details |
 | T-08 | PUT `/api/tables/{id}` | Invalid change | A table; the data from T-04 | 400; `fields` names the bad field; the table is unchanged |

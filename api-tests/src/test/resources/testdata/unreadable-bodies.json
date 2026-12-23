@@ -1,0 +1,4 @@
+[
+  { "scenario": "text that is not JSON", "body": "a table for six, please" },
+  { "scenario": "nothing at all", "body": "" }
+]
