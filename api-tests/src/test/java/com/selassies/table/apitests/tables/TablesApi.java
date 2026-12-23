@@ -6,6 +6,7 @@ import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_OK;
 
 import java.util.List;
+import java.util.Map;
 
 import io.restassured.http.ContentType;
 
@@ -13,12 +14,20 @@ import io.restassured.http.ContentType;
 public final class TablesApi {
 
     public static final String TABLES = "/api/tables";
+    public static final String TABLE = TABLES + "/{id}";
 
     public int add(Table table) {
         return given().spec(api()).contentType(ContentType.JSON).body(table)
                 .when().post(TABLES)
                 .then().statusCode(SC_CREATED)
                 .extract().path("id");
+    }
+
+    public Map<String, Object> fetch(int id) {
+        return given().spec(api())
+                .when().get(TABLE, id)
+                .then().statusCode(SC_OK)
+                .extract().path("$");
     }
 
     public List<Integer> ids() {

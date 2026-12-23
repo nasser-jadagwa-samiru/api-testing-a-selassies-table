@@ -35,7 +35,7 @@ All 13 operations in the contract:
 | Endpoint | Methods | Test cases |
 | --- | --- | --- |
 | `/api/tables` | GET, POST | T-01 to T-05 |
-| `/api/tables/{id}` | GET, PUT, DELETE | T-06 to T-14 |
+| `/api/tables/{id}` | GET, PUT, DELETE | T-06 to T-15 |
 | `/api/reservations` | GET, POST | R-01, R-03, R-06 to R-09, R-12 to R-16, R-18, R-20 to R-25 |
 | `/api/reservations/{id}` | GET, PUT, DELETE | R-02, R-04 to R-06, R-09 to R-11, R-13, R-17, R-19 |
 | `/api/reservations/{id}/history` | GET | R-10, R-11, R-26 |
@@ -150,9 +150,10 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | T-09 | DELETE `/api/tables/{id}` | Remove an unused table | A table with no bookings | 204, no body; reading it back gives 404 |
 | T-10 | GET, PUT, DELETE `/api/tables/{id}` | Unknown table | Unknown id | 404 |
 | T-11 | GET, PUT, DELETE `/api/tables/{id}` | Id is not a number | Text as the id | 400; `fields` names `id` |
-| T-12 | DELETE `/api/tables/{id}` | Remove a table with an upcoming booking | A table with a booking | 409 `TABLE_HAS_BOOKINGS`; the table still exists |
+| T-12 | DELETE `/api/tables/{id}` | Remove a table with an upcoming booking | A table with a booking | 409 `TABLE_HAS_BOOKINGS`; the table and the booking are unchanged |
 | T-13 | PUT `/api/tables/{id}` | Fewer seats than a booked party | A table with a booking; seats one below the party | 409 `SEATS_BELOW_BOOKED_PARTY`; the table is unchanged |
 | T-14 | PUT `/api/tables/{id}` | Exactly as many seats as the booked party | A table with a booking; seats equal to the party | 200; the new seats are saved |
+| T-15 | DELETE `/api/tables/{id}` | Remove a table after its booking is cancelled | A table whose only booking was cancelled | 204; reading it back gives 404 |
 
 ### Reservations
 

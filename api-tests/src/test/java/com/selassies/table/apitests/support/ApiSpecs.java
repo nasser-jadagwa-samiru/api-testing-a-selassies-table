@@ -28,12 +28,22 @@ public final class ApiSpecs {
 
     // Only the refusals listed in the test plan carry a code, so any other must not.
     public static ResponseSpecification errorWithoutCode(int status) {
+        return error(status)
+                .expectBody("$", not(hasKey("code")))
+                .build();
+    }
+
+    public static ResponseSpecification errorWithCode(int status, String code) {
+        return error(status)
+                .expectBody("code", equalTo(code))
+                .build();
+    }
+
+    private static ResponseSpecBuilder error(int status) {
         return new ResponseSpecBuilder()
                 .expectStatusCode(status)
                 .expectContentType(ContentType.JSON)
                 .expectBody(matchesJsonSchemaInClasspath("schemas/error.json"))
-                .expectBody("status", equalTo(status))
-                .expectBody("$", not(hasKey("code")))
-                .build();
+                .expectBody("status", equalTo(status));
     }
 }

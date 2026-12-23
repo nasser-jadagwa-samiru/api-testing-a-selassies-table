@@ -1,0 +1,5 @@
+[
+  { "scenario": "looking it up", "method": "GET" },
+  { "scenario": "changing it", "method": "PUT" },
+  { "scenario": "removing it", "method": "DELETE" }
+]
