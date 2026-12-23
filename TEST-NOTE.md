@@ -1,11 +1,11 @@
 # Test note: what the suite covers, and what it does not
 
-The suite has 60 test cases, which run as 152 checks because many cases try several inputs. All of them pass on the current API. [TESTPLAN.md](TESTPLAN.md) describes each case.
+The suite has 64 test cases, which run as 158 checks because many cases try several inputs. All of them pass on the current API. [TESTPLAN.md](TESTPLAN.md) describes each case.
 
 ## What is covered
 
 - **All 13 operations** in the contract, across tables, reservations and booking requests.
-- **Successes:** status, body, and the `Location` of everything created.
+- **Successes:** status and body, and for everything created, its `Location` and the shape of the full reply.
 - **Refusals:** invalid and missing fields, unreadable bodies, unknown records, ids that are not numbers, parties too large, taken tables, and bad or reused retry keys. Each one checks the error body. When a create or a change is refused, the test also looks at what is stored, unless the id matches no record and there is nothing to compare.
 - **Limits:** the values at each limit and just outside it, such as a party of 4 and a party of 5 at a table for 4.
 
@@ -27,6 +27,11 @@ The full suite was run against copies of the API that were broken on purpose:
 | The API forgets retry keys | **B-03**, **R-20**, B-07, B-18, R-22, R-23 |
 | The API answers a retry correctly but stores a second booking | **B-03**, **R-20**, B-18, R-23 |
 | The API stops checking for overlapping bookings | **B-04**, **R-14**, R-15, R-17, R-21 |
+| A taken table is refused, but no other table is suggested | **B-04**, **R-14** |
+| `Location` is missing when a reservation is made with a key | **R-14**, **R-20**, R-16, R-18, R-22, R-23 |
+| A cancelled reservation can be changed, which brings it back | R-28 |
+| An unreadable change gets a server error (500) | T-16, R-29 |
+| A past booking stops a table from being removed | T-17 |
 
 In the second case the reply to the retry was perfect. Only the check on the stored reservations found the problem.
 
@@ -50,7 +55,7 @@ Left out on purpose, with reasons in section 3 of the test plan: speed and load,
 Gaps to know about:
 
 - **The contract file is not compared automatically.** The expected shapes were written by hand from `openapi.json`. If that file changes, someone must update the tests.
-- **Suggested alternatives are only partly checked.** B-04 and R-14 check that other times are offered, and that the taken table is not among the other tables. They do not book each suggestion to prove it is free.
+- **Suggested alternatives are only partly checked.** B-04 and R-14 check that another time and another table are offered, and that the taken table is not among them. They do not book each suggestion to prove it is free.
 - **Opening hours are only tested on booking requests.** No test tries a reservation outside opening hours at `/api/reservations`.
 - **One key used on both addresses is not tested.** Each test uses its key on one address only.
 
@@ -65,6 +70,6 @@ Passing once does not show that tests are independent. On a second run, everythi
 
 - **Retry keys must be new every time.** The API remembers them for 24 hours, so a fixed key would work once and be refused on the next run. This matters even for B-06, which needs a key of exactly 255 characters, so the test builds a new one each time.
 - **Each test must make its own table.** While exploring in Postman, a booking request failed because the request that adds the table had not been run first. In the suite, every test that needs a table adds one.
-- The finished suite was run twice in a row against the same API, and passed all 152 checks both times.
+- The finished suite was run twice in a row against the same API, and passed all 158 checks both times.
 
 The pipeline taught a similar lesson. Its first run passed every test and still went red, because the results could not be uploaded: the container had saved them so that only its own user could read them. The pipeline now makes the files readable first.
