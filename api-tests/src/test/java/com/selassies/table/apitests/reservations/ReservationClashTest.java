@@ -8,6 +8,7 @@ import static com.selassies.table.apitests.support.RetryKeys.KEY_HEADER;
 import static com.selassies.table.apitests.support.RetryKeys.newKey;
 import static io.restassured.RestAssured.given;
 import static org.apache.http.HttpStatus.SC_CREATED;
+import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -125,6 +126,28 @@ class ReservationClashTest {
         add(tableId, otherDiner).then()
                 .statusCode(SC_CREATED)
                 .body("$", otherDiner.shownOn(tableId));
+    }
+
+    @Test
+    @DisplayName("R-27: A reservation does not clash with itself")
+    @Description("One guest drops out, and the table and time stay the same. The change must be "
+            + "saved, not refused because the diner's own reservation holds the table.")
+    void acceptsChangeInPlace() {
+        int tableId = tables.add(table);
+        int id = reservations.add(tableId, booking);
+        Booking smallerParty = booking.withPartySize(booking.partySize() - 1);
+
+        given().spec(api()).contentType(ContentType.JSON).body(smallerParty.requestFor(tableId))
+                .when().put(RESERVATION, id)
+                .then()
+                .statusCode(SC_OK)
+                .body("$", smallerParty.shownOn(tableId));
+
+        given().spec(api())
+                .when().get(RESERVATION, id)
+                .then()
+                .statusCode(SC_OK)
+                .body("$", smallerParty.shownOn(tableId));
     }
 
     // Every request has its own key, so the API cannot mistake one diner for another's retry.

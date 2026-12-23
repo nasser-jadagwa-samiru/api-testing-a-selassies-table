@@ -37,7 +37,7 @@ All 13 operations in the contract:
 | `/api/tables` | GET, POST | T-01 to T-05 |
 | `/api/tables/{id}` | GET, PUT, DELETE | T-06 to T-15 |
 | `/api/reservations` | GET, POST | R-01, R-03, R-06 to R-09, R-12 to R-16, R-18, R-20 to R-25 |
-| `/api/reservations/{id}` | GET, PUT, DELETE | R-02, R-04 to R-06, R-09 to R-11, R-13, R-17, R-19 |
+| `/api/reservations/{id}` | GET, PUT, DELETE | R-02, R-04 to R-06, R-09 to R-11, R-13, R-17, R-19, R-27 |
 | `/api/reservations/{id}/history` | GET | R-10, R-11, R-26 |
 | `/api/booking-requests` | POST | B-01, B-03 to B-15, B-18 |
 | `/api/booking-requests/{id}` | GET | B-02, B-16, B-17 |
@@ -185,6 +185,7 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | R-24 | POST `/api/reservations` | Bad key | Blank key; key of 256 characters | 400 `IDEMPOTENCY_KEY_MISSING`; 400 `IDEMPOTENCY_KEY_TOO_LONG`; nothing is stored |
 | R-25 | POST `/api/reservations` | Date in the past | A table; yesterday | 201: this endpoint has no past-date rule |
 | R-26 | GET `/api/reservations/{id}/history` | History outlives a cancel | A booking, changed and then cancelled | 200; `CREATED`, `UPDATED`, `CANCELLED` in that order, with the details before and after each |
+| R-27 | PUT `/api/reservations/{id}` | Change a reservation in place | A booking; same table and time, one guest fewer | 200, not a clash with itself; reading it back shows the new party |
 
 ### Booking requests
 
@@ -194,17 +195,17 @@ In every case, "a table" means a new table made for that test, and "a booking" i
 | B-02 | GET `/api/booking-requests/{id}` | Fetch one booking request | A booking request | 200; its details |
 | **B-03** | POST `/api/booking-requests` | **Retry safety: the same request twice** | A table; the same body and key both times | First 201, then 200 with the same id, `Location` and `Idempotency-Replayed: true`; exactly one booking for the table |
 | **B-04** | POST `/api/booking-requests` | **Conflict: another diner wants a taken table** | A booking request; a different guest and key, same table and time | 409 `TABLE_TAKEN` with `alternatives`; the first booking is unchanged; exactly one booking for the table |
-| B-05 | POST `/api/booking-requests` | Bad key | No key; blank key; key of 256 characters | 400 `IDEMPOTENCY_KEY_MISSING` for the first two; 400 `IDEMPOTENCY_KEY_TOO_LONG` for the last |
+| B-05 | POST `/api/booking-requests` | Bad key | No key; blank key; key of 256 characters | 400 `IDEMPOTENCY_KEY_MISSING` for the first two; 400 `IDEMPOTENCY_KEY_TOO_LONG` for the last; nothing is stored |
 | B-06 | POST `/api/booking-requests` | Longest key | Key of 255 characters | 201 |
 | B-07 | POST `/api/booking-requests` | Key reused for a different booking | A booking request; same key, different time | 422 `IDEMPOTENCY_KEY_REUSED`; the first booking is unchanged; exactly one booking for the table |
-| B-08 | POST `/api/booking-requests` | Date in the past | A table; yesterday, within opening hours | 422 `BOOKING_IN_PAST` |
+| B-08 | POST `/api/booking-requests` | Date in the past | A table; yesterday, within opening hours | 422 `BOOKING_IN_PAST`; nothing is stored |
 | B-09 | POST `/api/booking-requests` | First and last start times | 12:00; 20:00 | 201 |
-| B-10 | POST `/api/booking-requests` | Outside opening hours | 11:59; 20:01 | 422 `OUTSIDE_OPENING_HOURS` |
+| B-10 | POST `/api/booking-requests` | Outside opening hours | 11:59; 20:01 | 422 `OUTSIDE_OPENING_HOURS`; nothing is stored |
 | B-11 | POST `/api/booking-requests` | Party too large | One more guest than the table seats | 422 `PARTY_TOO_LARGE`; nothing is stored |
-| B-12 | POST `/api/booking-requests` | Values at the limits | The data from R-07 | 201 |
+| B-12 | POST `/api/booking-requests` | Values at the limits | The data from R-07 | 201; body matches what was sent |
 | B-13 | POST `/api/booking-requests` | Invalid fields | The data from R-06 | 400; `fields` names the bad field; nothing is stored |
-| B-14 | POST `/api/booking-requests` | Unreadable body | Not JSON; no body | 400; `fields` is empty |
-| B-15 | POST `/api/booking-requests` | Unknown table | Unknown table id | 404 |
+| B-14 | POST `/api/booking-requests` | Unreadable body | Not JSON; no body | 400; `fields` is empty; nothing is stored |
+| B-15 | POST `/api/booking-requests` | Unknown table | Unknown table id | 404; nothing is stored |
 | B-16 | GET `/api/booking-requests/{id}` | Unknown booking request | Unknown id | 404 |
 | B-17 | GET `/api/booking-requests/{id}` | Id is not a number | Text as the id | 400; `fields` names `id` |
 | B-18 | POST `/api/booking-requests` | Late retry after a cancel | A booking request whose reservation was cancelled | 200 with status `CANCELLED`; no booking for the table |
