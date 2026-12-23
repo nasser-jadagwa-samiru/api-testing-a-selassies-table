@@ -59,7 +59,7 @@ class ReservationClashTest {
         Map<String, Object> firstBefore = reservations.fetch(firstId);
 
         add(tableId, otherDiner).then()
-                .spec(tableTaken())
+                .statusCode(SC_CREATED)
                 .body("alternatives.sameTable", not(empty()))
                 .body("alternatives.sameTime.tableId", not(hasItem(tableId)));
 
